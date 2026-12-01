@@ -1,5 +1,6 @@
 import React from 'react';
 import { Heart, ShieldCheck, Smartphone, HelpCircle, ExternalLink } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 
 export const AboutView: React.FC = () => {
   const faqs = [
@@ -13,30 +14,33 @@ export const AboutView: React.FC = () => {
     },
     {
       q: 'How accurate is a phone microphone for measuring decibels?',
-      a: 'Smartphone microphones provide an excellent relative estimate of environmental noise. OpenNoiseMeter applies standardized IEC 61672-1 A-weighting curves and provides an offset calibration slider in Settings. If you have an Apple Watch with the Noise app, you can match readings for decibel precision.',
+      a: 'Smartphone microphones provide an excellent relative estimate of environmental noise. Open Noise Meter applies standardized IEC 61672-1 A-weighting curves and provides an offset calibration slider in Settings. If you have an Apple Watch with the Noise app, you can match readings for decibel precision.',
     },
     {
-      q: 'How do I install OpenNoiseMeter as an app on my phone?',
-      a: 'On iOS Safari: Tap the Share button and select "Add to Home Screen". On Android Chrome: Tap the three dots menu and select "Install app". Once installed, OpenNoiseMeter launches in fullscreen like a native app and works completely offline.',
+      q: 'How do I install Open Noise Meter as an app on my phone?',
+      a: 'On iOS Safari: Tap the Share button and select "Add to Home Screen". On Android Chrome: Tap the three dots menu and select "Install app". Once installed, Open Noise Meter launches in fullscreen like a native app and works completely offline.',
     },
   ];
 
   return (
     <div className="w-full space-y-4 text-[#c4d0e6] animate-in fade-in duration-200">
       {/* 1. Motivation Manifesto */}
-      <div className="rounded-md border border-[#1c243c] bg-[#0e1322]/90 p-5 sm:p-6 shadow-2xl space-y-3">
-        <div className="flex items-center gap-2">
-          <span className="rounded-md bg-[#151c30] px-2 py-0.5 text-[10px] font-mono text-[#a4b4d2] border border-[#222c4a]">
-            The Motivation Manifesto
-          </span>
+      <div className="rounded-md border border-[#1c243c] bg-[#0e1322]/90 p-5 sm:p-6 shadow-2xl space-y-4">
+        <div className="flex items-center gap-3.5">
+          <AppIcon className="size-11 sm:size-12 rounded-md shadow-lg border border-[#1f2845] shrink-0" />
+          <div className="space-y-1">
+            <span className="inline-block rounded-md bg-[#151c30] px-2 py-0.5 text-[10px] font-mono text-[#a4b4d2] border border-[#222c4a]">
+              The Motivation Manifesto
+            </span>
+            <h3 className="text-base sm:text-lg font-bold text-[#f0f4fc] leading-tight">
+              Tired of ad-loaded apps for something so simple
+            </h3>
+          </div>
         </div>
-        <h3 className="text-base sm:text-lg font-bold text-[#f0f4fc]">
-          Tired of ad-loaded apps for something so simple
-        </h3>
 
         <div className="space-y-3 text-xs sm:text-sm text-[#8e9ebc] leading-relaxed">
           <p>
-            The reason I created <strong className="text-[#f0f4fc]">OpenNoiseMeter</strong> is personal: I wanted to check if my daughter’s white noise machine was too loud and protect her developing hearing.
+            The reason I created <strong className="text-[#f0f4fc]">Open Noise Meter</strong> is personal: I wanted to check if my daughter’s white noise machine was too loud and protect her developing hearing.
           </p>
           <p>
             When searching for a decibel meter on the app stores, every single application was loaded with obnoxious popups, subscription prompts, and invasive trackers.{' '}

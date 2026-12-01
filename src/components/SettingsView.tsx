@@ -74,6 +74,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               step="1"
               value={calibrationOffset}
               onChange={(e) => onOffsetChange(Number(e.target.value))}
+              aria-label="Microphone calibration offset"
               className="w-full h-2 rounded-md bg-[#182036] accent-indigo-400 cursor-pointer"
             />
             <span className="font-mono text-xs font-bold text-[#f0f4fc] w-14 text-right">

@@ -26,25 +26,34 @@ export const PRESETS: Record<PresetType, PresetConfig> = {
         verdict: 'Optimal White Noise • AAP Crib Limit Target',
         level: 'safe',
         badge: 'AAP Target (<50 dBA)',
-        advice: 'AAP target range (<50 dBA). Masks noise while protecting developing hearing.',
+        advice: 'AAP target range (<50 dBA). Masks background noise while protecting developing hearing.',
         color: '#10b981', // emerald-500
       },
       {
         maxDb: 60,
-        label: 'Borderline Loud',
-        verdict: 'Caution: Borderline for Continuous Sleep',
+        label: 'Borderline Sleep Noise',
+        verdict: 'Caution: Above AAP 50 dBA Sleep Target',
         level: 'caution',
-        badge: 'Caution: Borderline',
-        advice: 'Exceeds AAP 50 dBA crib limit. Lower volume or move machine 7+ ft away.',
+        badge: 'Above 50 dBA Target',
+        advice: 'Exceeds AAP 50 dBA crib limit. Lower volume or move machine 7+ ft away from crib.',
+        color: '#f59e0b', // amber-500
+      },
+      {
+        maxDb: 75,
+        label: 'Noticeably Loud',
+        verdict: 'Noticeably Loud • Reduce Sound Machine Level',
+        level: 'caution',
+        badge: 'Loud for Nursery',
+        advice: 'Substantially louder than recommended sleep environment. Reduce sound machine output or increase distance.',
         color: '#f59e0b', // amber-500
       },
       {
         maxDb: 130,
-        label: 'Hearing Hazard for Baby',
-        verdict: "Too Loud for Baby's Ears!",
+        label: 'Hazardous Noise Level',
+        verdict: "Hazardous Noise • Protect Baby's Ears!",
         level: 'danger',
-        badge: 'Too Loud for Baby!',
-        advice: 'Exceeds pediatric safety limit (>60 dBA). Lower volume or move away immediately.',
+        badge: 'Hazardous Noise',
+        advice: 'Exceeds pediatric safety limit (>75 dBA). Lower volume or move away immediately.',
         color: '#ef4444', // red-500
       },
     ],

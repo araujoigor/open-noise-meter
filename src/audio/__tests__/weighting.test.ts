@@ -5,7 +5,10 @@ import {
   calculateRms,
   rmsToDbfs,
   updateLeq,
+  calculateCumulativeLeq,
   applyBallistics,
+  calculateSplFromFft,
+  getWeightTable,
 } from '../weighting';
 
 describe('Acoustic Weighting Calculations (IEC 61672-1)', () => {
@@ -57,5 +60,55 @@ describe('Acoustic Weighting Calculations (IEC 61672-1)', () => {
     expect(fastSmoothed).toBeGreaterThan(slowSmoothed);
     expect(fastSmoothed).toBeGreaterThan(40);
     expect(slowSmoothed).toBeGreaterThan(40);
+  });
+
+  it('computes exact cumulative Leq without rounding drift', () => {
+    // 50 dB linear energy: 10^(50/10) = 100,000
+    // 60 dB linear energy: 10^(60/10) = 1,000,000
+    const sumEnergy = Math.pow(10, 50 / 10) + Math.pow(10, 60 / 10);
+    const leq = calculateCumulativeLeq(sumEnergy, 2);
+    expect(leq).toBeCloseTo(57.4, 1);
+
+    // Handles zero/invalid gracefully
+    expect(calculateCumulativeLeq(0, 0)).toBe(30);
+  });
+
+  it('calculates SPL and peak frequency from FFT data', () => {
+    const binCount = 1024;
+    const sampleRate = 48000;
+    const bins = new Float32Array(binCount).fill(-100);
+
+    // Set a pure tone at ~1000 Hz:
+    // binIndex = 1000 / (24000 / 1024) ≈ 42.66 -> bin 43 (1007.8 Hz)
+    const hzPerBin = (sampleRate / 2) / binCount;
+    const targetBin = Math.round(1000 / hzPerBin);
+    bins[targetBin] = -20; // -20 dBFS
+
+    const resultA = calculateSplFromFft(bins, sampleRate, 'A', 100);
+    expect(resultA.peakFrequencyHz).toBeCloseTo(1008, -1);
+    // With -20 dBFS input and +100 dB offset, SPL should be approx 80 dB
+    expect(resultA.spl).toBeCloseTo(80, 0);
+
+    // Empty bins fallback
+    const empty = new Float32Array(0);
+    expect(calculateSplFromFft(empty, sampleRate, 'A', 100).spl).toBe(30);
+  });
+
+  it('precomputes and caches weighting lookup tables', () => {
+    const table1 = getWeightTable(1024, 48000, 'A');
+    const table2 = getWeightTable(1024, 48000, 'A');
+
+    // Must return the exact same cached reference
+    expect(table1).toBe(table2);
+    expect(table1.length).toBe(1024);
+
+    // Bin for 1000 Hz: (48000 / 2) / 1024 = 23.4375 Hz/bin -> bin 43 ≈ 1007.8 Hz
+    const hzPerBin = 24000 / 1024;
+    const bin1000 = Math.round(1000 / hzPerBin);
+    expect(table1[bin1000]).toBeCloseTo(0.0, 1);
+
+    // Z weighting table should be all zeroes
+    const tableZ = getWeightTable(1024, 48000, 'Z');
+    expect(tableZ[bin1000]).toBe(0);
   });
 });

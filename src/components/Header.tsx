@@ -1,7 +1,8 @@
 import React from 'react';
 import type { AppTab } from '../types';
-import { Waves, Activity, SlidersHorizontal, BookOpen, HelpCircle } from 'lucide-react';
+import { Activity, SlidersHorizontal, BookOpen, HelpCircle } from 'lucide-react';
 import { Button } from './ui/button';
+import { AppIcon } from './AppIcon';
 
 interface HeaderProps {
   activeTab: AppTab;
@@ -29,19 +30,19 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => onTabChange('meter')}
-            className="flex size-8 items-center justify-center rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 hover:scale-105 transition-transform cursor-pointer"
-            title="OpenNoiseMeter"
+            className="group flex items-center gap-2.5 hover:opacity-95 transition-opacity cursor-pointer text-left"
+            title="Open Noise Meter"
           >
-            <Waves className="size-4.5 stroke-[2.2]" />
+            <AppIcon className="size-8 group-hover:scale-105 transition-transform shadow-md rounded-md shrink-0" />
+            <div className="flex flex-col text-left">
+              <span className="text-sm font-bold tracking-tight text-[#f0f4fc]">
+                Open Noise Meter
+              </span>
+              <span className="text-[10px] text-[#7182a3] font-mono hidden sm:block">
+                100% Client-Side Decibel Meter
+              </span>
+            </div>
           </button>
-          <div className="flex flex-col text-left">
-            <span className="text-sm font-semibold tracking-tight text-[#f0f4fc]">
-              OpenNoiseMeter
-            </span>
-            <span className="text-[10px] text-[#7182a3] font-mono hidden xs:block">
-              100% Client-Side Decibel Meter
-            </span>
-          </div>
         </div>
 
         {/* Desktop Navigation Tabs (Hidden on mobile where bottom nav is active) */}

@@ -65,12 +65,32 @@ export const MeterDisplay: React.FC<MeterDisplayProps> = ({
   // Zone range calculation (min: 25 dB, max: 95 dB)
   const minRange = 25;
   const maxRange = 95;
+  const rangeSpan = maxRange - minRange;
   const clampedSpl = Math.max(minRange, Math.min(maxRange, stats.current || 25));
-  const pointerPercent = ((clampedSpl - minRange) / (maxRange - minRange)) * 100;
+  const pointerPercent = ((clampedSpl - minRange) / rangeSpan) * 100;
 
-  // Threshold marker percent (e.g. 50 dB for nursery)
-  const targetThresholdDb = presetConfig.id === 'nursery' ? 50 : presetConfig.id === 'hearing' ? 85 : 45;
-  const thresholdPercent = ((targetThresholdDb - minRange) / (maxRange - minRange)) * 100;
+  // Threshold marker percent (e.g. 50 dB for nursery, 85 dB for hearing, 45 dB for sleep)
+  const targetThresholdDb =
+    presetConfig.id === 'nursery' ? 50 :
+    presetConfig.id === 'hearing' ? 85 :
+    presetConfig.id === 'sleep' ? 45 : 85;
+
+  // Exact zone boundary endpoints dynamically derived from preset thresholds to prevent mismatch
+  const lastSafeThreshold = presetConfig.thresholds.filter((t) => t.level === 'safe').pop();
+  const lastCautionThreshold = presetConfig.thresholds.filter((t) => t.level === 'caution').pop();
+
+  const safeEndDb = lastSafeThreshold ? lastSafeThreshold.maxDb : 50;
+  const cautionEndDb = lastCautionThreshold ? lastCautionThreshold.maxDb : 75;
+
+  const safePercent = ((safeEndDb - minRange) / rangeSpan) * 100;
+  const cautionPercent = ((cautionEndDb - safeEndDb) / rangeSpan) * 100;
+  const dangerPercent = Math.max(0, 100 - safePercent - cautionPercent);
+
+  const targetLabel =
+    presetConfig.id === 'nursery' ? 'AAP 50 dB Safe Crib Limit' :
+    presetConfig.id === 'hearing' ? 'NIOSH 85 dB Limit' :
+    presetConfig.id === 'sleep' ? 'WHO 45 dB Night Limit' :
+    `${targetThresholdDb} dB Target`;
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -127,7 +147,8 @@ export const MeterDisplay: React.FC<MeterDisplayProps> = ({
 
     // Preset Threshold Reference Line
     const thresholdY = getY(targetThresholdDb);
-    ctx.strokeStyle = presetConfig.id === 'nursery' ? 'rgba(16, 185, 129, 0.75)' : 'rgba(239, 68, 68, 0.75)';
+    const isSafeTarget = presetConfig.id === 'nursery' || presetConfig.id === 'sleep';
+    ctx.strokeStyle = isSafeTarget ? 'rgba(16, 185, 129, 0.75)' : 'rgba(239, 68, 68, 0.75)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -138,10 +159,16 @@ export const MeterDisplay: React.FC<MeterDisplayProps> = ({
 
     // Threshold Text
     ctx.font = '600 9px monospace';
-    ctx.fillStyle = presetConfig.id === 'nursery' ? '#34d399' : '#f87171';
+    ctx.fillStyle = isSafeTarget ? '#34d399' : '#f87171';
     ctx.textAlign = 'left';
     ctx.fillText(
-      presetConfig.id === 'nursery' ? '50 dBA AAP Crib Limit' : `${targetThresholdDb} dB Target`,
+      presetConfig.id === 'nursery'
+        ? '50 dBA AAP Crib Limit'
+        : presetConfig.id === 'sleep'
+        ? '45 dBA WHO Sleep Limit'
+        : presetConfig.id === 'hearing'
+        ? '85 dBA NIOSH Limit'
+        : `${targetThresholdDb} dB Target`,
       6,
       thresholdY - 3
     );
@@ -362,7 +389,7 @@ export const MeterDisplay: React.FC<MeterDisplayProps> = ({
           <div className="flex justify-between items-center text-[10px] sm:text-[11px] font-mono text-[#8292b0] px-0.5">
             <span>{minRange} dB</span>
             <span className="font-semibold text-emerald-400 flex items-center gap-1">
-              {presetConfig.id === 'nursery' ? 'AAP 50 dB Safe Crib Limit' : `${targetThresholdDb} dB Target`}
+              {targetLabel}
             </span>
             <span>{maxRange} dB</span>
           </div>
@@ -371,22 +398,25 @@ export const MeterDisplay: React.FC<MeterDisplayProps> = ({
           <div className="relative h-3 w-full rounded-sm bg-[#080b14] border border-[#1a2136] overflow-hidden flex">
             {/* Safe Zone (Green) */}
             <div
-              style={{ width: `${thresholdPercent}%` }}
+              style={{ width: `${safePercent}%` }}
               className="h-full bg-emerald-500/25 border-r border-emerald-500/60"
             />
             {/* Caution Zone (Amber) */}
             <div
-              style={{ width: `${Math.min(100 - thresholdPercent, 18)}%` }}
+              style={{ width: `${cautionPercent}%` }}
               className="h-full bg-amber-500/25 border-r border-amber-500/60"
             />
             {/* Danger Zone (Red) */}
-            <div className="h-full flex-1 bg-rose-500/25" />
+            <div
+              style={{ width: `${dangerPercent}%` }}
+              className="h-full bg-rose-500/25"
+            />
 
             {/* Live Indicator Cursor */}
             {isActive && (
               <div
-                className="absolute top-0 bottom-0 w-2.5 -ml-1 rounded-sm bg-[#f0f4fc] shadow-md shadow-white/40 transition-all duration-75"
-                style={{ left: `${pointerPercent}%` }}
+                className="absolute top-0 bottom-0 w-2.5 rounded-sm bg-[#f0f4fc] shadow-md shadow-white/40 -translate-x-1/2 transition-all duration-75"
+                style={{ left: `${Math.min(98.5, Math.max(1.5, pointerPercent))}%` }}
               />
             )}
           </div>
@@ -394,6 +424,8 @@ export const MeterDisplay: React.FC<MeterDisplayProps> = ({
 
         {/* Dynamic Contextual Verdict Banner - Fixed Height to Eliminate Content Shift */}
         <div
+          role="status"
+          aria-live="polite"
           className={`h-[4.75rem] sm:h-[4.25rem] w-full rounded-md border p-3 flex items-center transition-colors duration-200 overflow-hidden ${
             isActive && activeThreshold
               ? isDanger
@@ -576,7 +608,7 @@ export const MeterDisplay: React.FC<MeterDisplayProps> = ({
 
           <div className="relative h-24 sm:h-28 w-full overflow-hidden rounded-sm bg-[#070912] border border-[#181f33] flex items-center justify-center">
             {isActive ? (
-              <canvas ref={canvasRef} className="w-full h-full block" />
+              <canvas ref={canvasRef} className="w-full h-full block" aria-hidden="true" />
             ) : (
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2 px-5 py-3 text-center text-xs font-mono text-[#607194]">
                 <Activity className="size-4 opacity-50 shrink-0 text-indigo-400/70" />

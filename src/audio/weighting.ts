@@ -60,6 +60,39 @@ export function rmsToDbfs(rms: number): number {
   return Math.max(-100, Math.min(0, dbfs));
 }
 
+// In-memory cache for frequency weighting curves per (sampleRate, binCount, weighting)
+const weightCache = new Map<string, Float32Array>();
+
+/**
+ * Returns a precomputed lookup table of frequency weighting offsets.
+ * Eliminates repeated Math.log10 and Math.sqrt calls across 60-120 frames per second.
+ */
+export function getWeightTable(
+  binCount: number,
+  sampleRate: number,
+  weighting: WeightingType
+): Float32Array {
+  const key = `${sampleRate}_${binCount}_${weighting}`;
+  let table = weightCache.get(key);
+  if (!table) {
+    table = new Float32Array(binCount);
+    const nyquist = sampleRate / 2;
+    const hzPerBin = nyquist / binCount;
+    for (let i = 1; i < binCount; i++) {
+      const freqHz = i * hzPerBin;
+      if (weighting === 'A') {
+        table[i] = calculateAWeighting(freqHz);
+      } else if (weighting === 'C') {
+        table[i] = calculateCWeighting(freqHz);
+      } else {
+        table[i] = 0; // Z-weighting / unweighted flat response
+      }
+    }
+    weightCache.set(key, table);
+  }
+  return table;
+}
+
 /**
  * Computes Sound Pressure Level (SPL) from FFT frequency bins, applying
  * the selected acoustic weighting filter (A, C, or Z) and calibration offset.
@@ -75,8 +108,8 @@ export function calculateSplFromFft(
     return { spl: 30, peakFrequencyHz: 0 };
   }
 
-  const nyquist = sampleRate / 2;
-  const hzPerBin = nyquist / binCount;
+  const hzPerBin = (sampleRate / 2) / binCount;
+  const weightTable = weighting === 'Z' ? null : getWeightTable(binCount, sampleRate, weighting);
 
   let totalLinearPower = 0;
   let maxDb = -Infinity;
@@ -90,15 +123,7 @@ export function calculateSplFromFft(
       peakBinIndex = i;
     }
 
-    const freqHz = i * hzPerBin;
-    let weightOffset = 0;
-
-    if (weighting === 'A') {
-      weightOffset = calculateAWeighting(freqHz);
-    } else if (weighting === 'C') {
-      weightOffset = calculateCWeighting(freqHz);
-    }
-
+    const weightOffset = weightTable ? weightTable[i] : 0;
     const weightedDb = rawDb + weightOffset;
     // Sum power: 10^(dB/10)
     totalLinearPower += Math.pow(10, weightedDb / 10);
@@ -117,6 +142,23 @@ export function calculateSplFromFft(
     spl: Number(calibratedSpl.toFixed(1)),
     peakFrequencyHz,
   };
+}
+
+/**
+ * Computes equivalent continuous sound level (Leq) from cumulative linear acoustic energy.
+ * ISO 1996 / IEC 61672 mathematical formula:
+ * Leq = 10 * log10((1 / N) * sum(10^(SPL_i / 10)))
+ * Eliminates cumulative drift caused by rounding intermediate Leq values.
+ */
+export function calculateCumulativeLeq(
+  sumLinearEnergy: number,
+  sampleCount: number
+): number {
+  if (sampleCount <= 0 || sumLinearEnergy <= 0) {
+    return 30;
+  }
+  const avgEnergy = sumLinearEnergy / sampleCount;
+  return Number((10 * Math.log10(avgEnergy)).toFixed(1));
 }
 
 /**
